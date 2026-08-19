@@ -1,0 +1,9 @@
+# OpenSCAD / editor scratch
+_*.scad
+*.bak
+*.deps
+
+# OS / Drive cruft
+Thumbs.db
+desktop.ini
+.DS_Store
