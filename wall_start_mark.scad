@@ -5,9 +5,10 @@
 //
 //    PLATE   the X the shooter puts a fist on.  A single ratcheting
 //            stem sticks out of the middle of its back.
-//    BACKER  a 90 x 28 mm toggle bar (3.5", well over the 2" minimum)
+//    BACKER  a toggle bar the same size as one arm of the X (105 x 26 mm)
 //            that goes on the FAR side of the net and cannot pull back
-//            through a mesh opening.
+//            through a mesh opening.  Its zip-tie slots line up with the
+//            plate's, so a tie can lock the two together.
 //
 //  MOUNTING
 //    Push the stem through any one opening in the net, drop the backer
@@ -63,8 +64,10 @@ rib_h     = 2.5;   // must clear the net cord AND still bite the groove;
                    // engagement into the groove = rib_h - cord diameter
 
 /* [Backer bar] */
-bar_l      = 90;    // 3.5" - comfortably larger than a 2" mesh opening
-bar_w      = 28;
+// The backer matches the plate's arm exactly: same length, same width, and
+// its zip-tie slots line up with the plate's, so a tie can pass through both.
+bar_l      = arm_len;   // = the plate's arm, tip to tip
+bar_w      = arm_w;     // = the plate's arm width
 bar_t      = 8;
 bar_bore_d = 21;    // upper bore, gives the pawls room to flex outward
 bar_neck_d = 14.6;  // lower hole; swallows the stem root chamfer so the
@@ -81,6 +84,17 @@ pawl_tooth = 1.1;   // how far the tooth reaches in past pawl_ri
 pawl_ramp  = 1.6;   // height of the lead-in ramp under the tooth
 groove_d   = 3.0;   // depth of the anti-rotation groove (> rib_h)
 groove_c   = 0.5;   // total width clearance over rib_w
+
+/* [Finger grips on the sides of the backer] */
+// A groove running ALONG each side of the bar.  Its ceiling is FLAT and
+// faces down: hook a fingertip under it, pull, and it lifts the backer
+// straight off the plate with nothing camming your finger back out.  The
+// groove's floor is a 45 deg lead-in so the whole cut still prints without
+// supports with the bar flat on the bed.
+grip_d     = 2.5;   // how far the ceiling reaches in from the side
+grip_top   = 5.6;   // height of the ceiling above the bar underside
+grip_x0    = 14;    // inner end of the groove (clears the pawl bore)
+grip_x1    = 42;    // outer end (stops short of the zip-tie slot)
 
 /* [Strap slots at the arm tips] */
 strap_r = 46;
@@ -169,13 +183,19 @@ module stem() {
     }
 }
 
+// One zip-tie / bungee slot, drawn at the origin, long axis across the arm.
+// Shared by the plate and the backer so the two always line up.
+module strap_slot_2d() {
+    offset(r = strap_w / 2)
+        square([0.01, strap_l - strap_w], center = true);
+}
+
 module strap_slots() {
     for (a = arm_angles)
         translate([strap_r * cos(a), strap_r * sin(a), -1])
             rotate(a)
                 linear_extrude(plate_t + 2)
-                    offset(r = strap_w / 2)
-                        square([0.01, strap_l - strap_w], center = true);
+                    strap_slot_2d();
 }
 
 module label_cut() {
@@ -232,6 +252,19 @@ module pawl() {
                 polygon(prof);
 }
 
+// Lengthwise finger groove on the +Y side, spanning +X.  Cross-section is a
+// triangle: a flat, down-facing ceiling to pull against, and a 45 deg floor
+// that lets the cut print without support.
+module grip_groove() {
+    prof = [[bar_w / 2 + 1, grip_top],
+            [bar_w / 2 - grip_d, grip_top],
+            [bar_w / 2 + 1, grip_top - grip_d - 1]];
+    translate([grip_x0, 0, 0])
+        rotate([90, 0, 90])
+            linear_extrude(grip_x1 - grip_x0)
+                polygon(prof);
+}
+
 module backer() {
     union() {
         difference() {
@@ -244,20 +277,26 @@ module backer() {
                 cylinder(h = bar_t, d = bar_bore_d);
             // anti-rotation grooves down the bar's axis; the plate's grip
             // ribs drop into them, keying the two parts together.  Rotate
-            // the bar until it seats - it drops ~1.5 mm when it lines up.
-            // Kept outboard of the bore so they never undercut a pawl root.
+            // the bar until it seats - it drops ~2 mm when it lines up.
+            // Kept outboard of the bore so they never undercut a pawl root,
+            // and stopped short of the zip-tie slots.
             for (s = [-1, 1])
-                translate([s * (bar_bore_d / 2 + 1), 0, -0.01])
+                translate([0, 0, -0.01])
                     linear_extrude(groove_d)
-                        translate([s * (bar_l / 2 - 2 - bar_bore_d / 2 - 1) / 2, 0])
-                            square([bar_l / 2 - 2 - bar_bore_d / 2 - 1,
+                        translate([s * (bar_bore_d / 2 + 1 + rib_r1 + 2) / 2, 0])
+                            square([rib_r1 + 2 - bar_bore_d / 2 - 1,
                                     rib_w + groove_c], center = true);
-            // optional zip-tie slots
+            // zip-tie slots, at the same radius as the plate's so a tie can
+            // be threaded through both parts
             for (s = [-1, 1])
-                translate([s * (bar_l / 2 - 11), 0, -1])
+                translate([s * strap_r, 0, -1])
                     linear_extrude(bar_t + 2)
-                        offset(r = 1.6)
-                            square([0.01, 8], center = true);
+                        strap_slot_2d();
+            // finger grooves running along both long sides.  Pull up on the
+            // 45 deg ceiling to lift the backer straight off the plate.
+            for (sx = [-1, 1], sy = [-1, 1])
+                scale([sx, sy, 1])
+                    grip_groove();
         }
         for (i = [0 : pawl_n - 1])
             rotate(i * 360 / pawl_n)
@@ -272,5 +311,7 @@ else if (part == "backer")
     backer();
 else if (part == "all") {          // exploded view, net omitted
     plate();
-    translate([0, 0, plate_t + 5]) backer();
+    // the backer lies along one arm of the X - that is the orientation in
+    // which the ribs, grooves and zip-tie slots all line up
+    translate([0, 0, plate_t + 5]) rotate([0, 0, rib_a0]) backer();
 }
