@@ -52,9 +52,10 @@ just clamped. There is also a 2.5 mm cross hole near the tip of the stem — run
 zip tie through it and over the bar if you want a permanent, tamper-proof lock.
 
 **Removal:** the four pawls stick up above the bar. Splay them outward with
-your fingers and lift the bar off. A groove runs down each long side of the
-backer with a flat, downward-facing ledge — hook a fingertip under it and pull
-straight off. Fully reusable.
+your fingers and lift the bar off. A single unbroken groove runs the full length
+of each long side of the backer — including the middle, where your hand actually
+grips — with a flat, downward-facing ledge. Hook a fingertip under it anywhere
+along the bar and pull straight off. Fully reusable.
 
 **Fallback / permanent lock:** the backer is exactly the same size as one arm
 of the X and its two slots line up with the plate's, so a zip tie can pass
@@ -92,8 +93,10 @@ Parameters are all at the top of the `.scad`:
 - `bar_l` / `bar_w` — the backer. They default to `arm_len` / `arm_w` so the
   backer tracks the plate's arm and the zip-tie slots stay aligned; set them to
   a number if you want the backer sized independently.
-- `grip_d` / `grip_top` — the finger groove down the backer's sides. Keep at
-  least ~2.4 mm of wall above `grip_top` and below the groove mouth.
+- `grip_d` / `grip_top` — the finger groove running the full length of the
+  backer's sides. Keep at least ~2.4 mm of wall above `grip_top`, and keep
+  `bar_w/2 - grip_d - bar_bore_d/2` at ~1.5 mm or more so the groove doesn't
+  break through into the pawl bore at the center of the bar.
 - `stem_h` / `pawl_len` — raise both together for a thicker net; the stem only needs to be a little longer than the pawls.
 - `pawl_len` / `pawl_th` — longer or thinner pawls = easier push-on, softer hold.
 - `tooth_pitch` — clamping resolution.

@@ -69,7 +69,9 @@ rib_h     = 2.5;   // must clear the net cord AND still bite the groove;
 bar_l      = arm_len;   // = the plate's arm, tip to tip
 bar_w      = arm_w;     // = the plate's arm width
 bar_t      = 8;
-bar_bore_d = 21;    // upper bore, gives the pawls room to flex outward
+bar_bore_d = 19;    // upper bore, gives the pawls room to flex outward.
+                    // Sized to the pawls' real swept radius (~9.0) so the
+                    // side finger grooves have wall left to cut into.
 bar_neck_d = 14.6;  // lower hole; swallows the stem root chamfer so the
                     // backer seats FLAT on the plate
 bar_neck_h = 2.5;   // shelf the pawls are rooted in
@@ -86,15 +88,14 @@ groove_d   = 3.0;   // depth of the anti-rotation groove (> rib_h)
 groove_c   = 0.5;   // total width clearance over rib_w
 
 /* [Finger grips on the sides of the backer] */
-// A groove running ALONG each side of the bar.  Its ceiling is FLAT and
-// faces down: hook a fingertip under it, pull, and it lifts the backer
-// straight off the plate with nothing camming your finger back out.  The
-// groove's floor is a 45 deg lead-in so the whole cut still prints without
-// supports with the bar flat on the bed.
-grip_d     = 2.5;   // how far the ceiling reaches in from the side
+// A single groove running the WHOLE length of each side of the bar, straight
+// past the middle - that is where your hand actually grips when pulling the
+// backer off.  The ceiling is flat and faces down, so a fingertip hooks under
+// it and lifts straight off with nothing camming your finger back out.  The
+// floor is a 45 deg lead-in so the cut still prints without supports.
+grip_d     = 2.0;   // how far the ceiling reaches in from the side
 grip_top   = 5.6;   // height of the ceiling above the bar underside
-grip_x0    = 14;    // inner end of the groove (clears the pawl bore)
-grip_x1    = 42;    // outer end (stops short of the zip-tie slot)
+grip_x     = 42;    // half length; stops short of the zip-tie slots
 
 /* [Strap slots at the arm tips] */
 strap_r = 46;
@@ -252,16 +253,16 @@ module pawl() {
                 polygon(prof);
 }
 
-// Lengthwise finger groove on the +Y side, spanning +X.  Cross-section is a
-// triangle: a flat, down-facing ceiling to pull against, and a 45 deg floor
-// that lets the cut print without support.
+// Full-length finger groove on the +Y side.  Cross-section is a triangle: a
+// flat, down-facing ceiling to pull against, and a 45 deg floor that lets the
+// cut print without support.
 module grip_groove() {
     prof = [[bar_w / 2 + 1, grip_top],
             [bar_w / 2 - grip_d, grip_top],
             [bar_w / 2 + 1, grip_top - grip_d - 1]];
-    translate([grip_x0, 0, 0])
+    translate([-grip_x, 0, 0])
         rotate([90, 0, 90])
-            linear_extrude(grip_x1 - grip_x0)
+            linear_extrude(2 * grip_x)
                 polygon(prof);
 }
 
@@ -292,10 +293,10 @@ module backer() {
                 translate([s * strap_r, 0, -1])
                     linear_extrude(bar_t + 2)
                         strap_slot_2d();
-            // finger grooves running along both long sides.  Pull up on the
-            // 45 deg ceiling to lift the backer straight off the plate.
-            for (sx = [-1, 1], sy = [-1, 1])
-                scale([sx, sy, 1])
+            // finger grooves running the full length of both long sides.
+            // Pull up on the flat ceiling to lift the backer off the plate.
+            for (sy = [-1, 1])
+                scale([1, sy, 1])
                     grip_groove();
         }
         for (i = [0 : pawl_n - 1])
